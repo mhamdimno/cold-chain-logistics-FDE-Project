@@ -52,7 +52,7 @@ jobs:
             fi
             git remote set-url origin "$REPO_URL"
             git fetch --all --prune
-            git checkout -B "$REF" "origin/$REF"
+            git checkout -f -B "$REF" "origin/$REF"
             git reset --hard "origin/$REF"
 
             # Dependencies only when requested. requirements.txt pins heavy/CUDA
