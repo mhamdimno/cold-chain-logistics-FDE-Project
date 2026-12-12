@@ -54,22 +54,25 @@ if HASH_CACHE_FILE.exists():
 EMBEDDINGS_MODEL_SETTING = os.getenv("Embeddings_model", "LOCAL").strip().upper()
 
 if EMBEDDINGS_MODEL_SETTING == "OPENAI":
-    print("🤖 Mode: Utilizing Cloud OpenAI Embeddings (1536 Dim)...")
+    print("🤖 Mode: Utilizing Cloud OpenAI Embeddings...")
     embeddings = OpenAIEmbeddings()
     COLLECTION_NAME = "fde-sop-index-openai"  # Isolated OpenAI Collection
-    TARGET_DIMENSION = 1536
 else:
     # Read the explicit model identifier casing string from the .env parameters
     local_model_target = os.getenv("Local_Embedding_Model", "BAAI/bge-m3").strip()
 
-    print(f"🤗 Mode: Local Fallback Settings Activated. Launching [{local_model_target}] (1024 Dim)...")
+    print(f"🤗 Mode: Local Fallback Settings Activated. Launching [{local_model_target}]...")
     from langchain_huggingface import HuggingFaceEmbeddings
     embeddings = HuggingFaceEmbeddings(
         model_name=local_model_target,   # Passes parameter dynamically
         model_kwargs={'device': 'cpu'}
     )
     COLLECTION_NAME = "fde-sop-index-local"  # Isolated Local Model Collection
-    TARGET_DIMENSION = 1024
+
+# Auto-detect the embedding dimension straight from the model, so any embedding
+# model (bge-m3 = 1024, all-MiniLM-L6-v2 = 384, OpenAI = 1536) works unchanged.
+TARGET_DIMENSION = len(embeddings.embed_query("dimension probe"))
+print(f"📐 Detected embedding dimension: {TARGET_DIMENSION}")
 
 # ==========================================
 # 3. QDRANT PROVISIONING

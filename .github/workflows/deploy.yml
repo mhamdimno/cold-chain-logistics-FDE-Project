@@ -1,0 +1,73 @@
+name: Enterprise Manual Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target Environment'
+        required: true
+        default: 'FDE-YT-Cold'
+      ref:
+        description: 'Git branch to deploy'
+        required: true
+        default: 'main'
+      install_deps:
+        description: 'Reinstall Python dependencies (slow; only when deps change)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Deploy to EC2 via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script_stop: true
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+
+            APP_DIR="/home/ubuntu/car-temp"
+            REPO_URL="https://github.com/${{ github.repository }}.git"
+            REF="${{ inputs.ref }}"
+
+            echo "==> Deploying $REPO_URL ($REF) to $APP_DIR"
+            mkdir -p "$APP_DIR"
+            cd "$APP_DIR"
+
+            # Make the deploy dir a git checkout WITHOUT touching untracked
+            # runtime files (.env, venv/, data/cache are gitignored).
+            if [ ! -d .git ]; then
+              git init -q
+              git remote add origin "$REPO_URL" 2>/dev/null || true
+            fi
+            git remote set-url origin "$REPO_URL"
+            git fetch --all --prune
+            git checkout -B "$REF" "origin/$REF"
+            git reset --hard "origin/$REF"
+
+            # Dependencies only when requested. requirements.txt pins heavy/CUDA
+            # packages, so a CPU-only set is installed here instead.
+            if [ "${{ inputs.install_deps }}" = "true" ]; then
+              echo "==> Reinstalling Python dependencies (CPU torch)"
+              python3 -m venv venv
+              ./venv/bin/pip install --upgrade pip -q
+              ./venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu -q
+              ./venv/bin/pip install streamlit pandas SQLAlchemy pyodbc python-dotenv \
+                langchain-core langchain-openai langchain-huggingface langchain-qdrant \
+                langchain-text-splitters sentence-transformers pypdf langgraph -q
+            fi
+
+            echo "==> Restarting streamlit"
+            sudo systemctl restart streamlit
+            sleep 5
+            curl -fsS http://localhost:8501/_stcore/health && echo " -> deployment healthy"
