@@ -68,7 +68,7 @@ def write_audit_log(session_id, node_name, tool_name, content):
 # 3. PAGE CONFIGURATION & ENTERPRISE THEME
 # ==========================================
 st.set_page_config(
-    page_title="FDE Supply Chain Dispatch Console",
+    page_title="Najm Cold Chain — Dispatch Console",
     page_icon="🧊",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -98,7 +98,7 @@ thread_config = {"configurable": {"thread_id": st.session_state.thread_id}}
 # ==========================================
 with st.sidebar:
     st.image(str(script_dir / "image_L25X5q.png") if (script_dir / "image_L25X5q.png").exists() else "https://cdn-icons-png.flaticon.com/512/2830/2830305.png", width=65)
-    st.title("FDE Command Center")
+    st.title("Najm Cold Chain")
     
     app_mode = st.radio("System Mode", ["🧊 Dispatch Console", "🛡️ Security & Audit Logs"])
     
@@ -120,7 +120,7 @@ if app_mode == "🧊 Dispatch Console":
     # ------------------------------------------
     # TAB 1: CHAT UI & AGENT EXECUTION
     # ------------------------------------------
-    st.title("Cold-Chain Incident Control Dashboard (Project)")
+    st.title("Najm Cold Chain — Incident Control")
     st.caption("Production Data Engineering Pipeline • Real-Time Decision Optimization Platform")
 
     for entry in st.session_state.ui_messages:

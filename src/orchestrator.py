@@ -97,7 +97,7 @@ fde_agent = graph_builder.compile(checkpointer=MemorySaver())
 # ==========================================
 if __name__ == "__main__":
     print("\n" + "="*55)
-    print("🚀 FDE Supply Chain Orchestrator State Machine Online")
+    print("🚀 Najm Cold Chain Orchestrator State Machine Online")
     print(f"   Configured Execution: [LLM: {AGENT_LLM_SETTING}] -> [Embeddings: {os.getenv('Embeddings_model', 'LOCAL')}]")
     print("="*55 + "\n")
     
